@@ -59,7 +59,8 @@ export default defineConfig({
 
   use: {
     baseURL: config.baseURL,
-    headless: true,
+    // Headed locally so you can watch; headless on CI, whose runners have no display
+    headless: !!process.env.CI,
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
     video: 'retain-on-failure',
