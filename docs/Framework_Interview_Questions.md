@@ -46,11 +46,11 @@ choice, be ready to say why you chose it, what it costs, and when you would choo
 2. **Fixtures** (`fixtures/`) supply everything a test needs: pages, an API client, a database
    client, configuration. Tests ask for them by name and never build them.
 3. **Business layers**, one per interface:
-   - UI: one page class per page (locators, behaviour and checks), one fixture per page.
-   - API: `ApiClient`, plus one class per endpoint group (`api/<area>/`).
+   - UI: Page Object Model, one page class per page (locators and multi-step actions), one fixture per page.
+   - API: Playwright's own `APIRequestContext`, given to tests as the `api` fixture.
    - Database: `SqlServerClient` with parameterised queries.
-4. **Configuration and data**: `config/default.json`, per-environment differences, and environment variables; typed JSON test data
-   per environment.
+4. **Configuration and data**: `config/default.json`, per-environment differences, and environment
+   variables; JSON test data, typed from the file.
 5. **Cross-cutting utilities**: environment config loading and a summary email reporter.
 6. **Pipelines**: GitHub Actions and Jenkins, with typecheck, browser and environment selection, and
    report artifacts.
@@ -59,33 +59,38 @@ Close with the design principle: *each layer changes for one reason*. A changed 
 page class; a new environment touches one config file; tests do not change for either.
 
 **In this framework.** `README.md` → Project structure; `fixtures/base.fixture.ts`;
-`pages/practice/`; `api/ApiClient.ts`; `db/SqlServerClient.ts`. Run
-`npm run practice_test` to show it working: five scenarios against a public site.
+`pages/practice/`; `fixtures/api.fixture.ts`; `db/SqlServerClient.ts`. Run
+`npm run practice_test` to show it working: 24 tests against a public site.
 
 **Follow-ups.** Why Playwright over Selenium or Cypress? (Auto-waiting, browser contexts for isolation,
 built-in API testing, trace viewer, three browser engines, parallel workers out of the box.) What would
 you change? (See question 20.)
 
-### 2. Why one class per page, with a fixture for each page?
+### 2. How do you apply the Page Object Model, with a fixture for each page?
 
 **Answer.**
 
-- **One page class** holds the page's locators (`readonly` fields) and its user behaviour
-  (`fillSignUp()`, `sortLeaderboardBy()`) and checks. When the UI changes, only this file changes, and
-  a reader sees a locator next to the code that uses it.
+- **One page class per page** (Page Object Model) knows *how* to find and operate the page: its
+  locators as `readonly` fields, one line each
+  (`readonly signUpButton = this.page.locator('#signup-form').getByRole('button', …)`), locators found by
+  a value as methods (`taskRow(task)`), and actions that take several steps (`fillSignUp()`,
+  `clickAndAnswerDialog()`, `findOrder()`). When the UI changes, only this file changes.
+- **Specs say *what* should happen**: they contain no selectors, act through the page class, and hold
+  the assertions, so the expected result is visible in the test.
 - **One fixture per page** builds the page only for tests that ask for it:
   `async ({ practiceFormsPage }) =>`. Tests never call `new SomePage(page)`.
-- **Checks** call `expect.soft(locator, '<name>')` directly. Playwright already reports every action
-  and check, so no wrapper class is needed.
 
 Trade-offs to name: splitting locators, actions and a manager that builds every page into separate
 files was tried here and removed: it meant four files to touch per new page, and every page was built
-for every test. Split a page into component classes (header, table) when it grows large, not by layer.
+for every test. Wrapping every click in a one-line method (`clickSignUp()`) or every check in a
+`verify…()` method was removed too: it doubled the code without adding meaning. Split a page into
+component classes (header, table) when it grows large, not by layer.
 
-**In this framework.** `pages/practice/PracticeFormsPage.ts`, `fixtures/base.fixture.ts`.
+**In this framework.** `pages/practice/PracticeFormsPage.ts`, `fixtures/base.fixture.ts`,
+`tests/practice/PracticeFormsTest.spec.ts`.
 
-**Follow-ups.** Should assertions live in page classes? (Reusable checks of a page's own state, yes;
-test-specific expectations belong in the spec.) How do you handle components shared by many pages,
+**Follow-ups.** Should assertions live in page classes? (Here, no: a page class that asserts hides the
+expected result from the test reader. A check reused by many specs can become a page method.) How do you handle components shared by many pages,
 like a header? (A component class used by the pages that contain it.)
 
 ### 3. How do you use fixtures, and why not just `beforeEach`?
@@ -105,7 +110,7 @@ Advantages over `beforeEach`:
   fixture overrides only `baseURL` and `storageState`.
 - **Reliable tear-down**: the code after `use()` runs even when the test fails.
 
-**In this framework.** `fixtures/base.fixture.ts` (page fixtures and `config`, test-scoped),
+**In this framework.** `fixtures/base.fixture.ts` (page fixtures, test-scoped),
 `fixtures/db.fixture.ts` (worker-scoped pool, test-scoped `db` that skips when unconfigured),
 `fixtures/api.fixture.ts`, combined with `mergeTests(uiTest, apiTest, dbTest)`.
 
@@ -121,10 +126,10 @@ file.)
 
 - Shared non-secret settings in `config/default.json`; `config/qa.json` and `config/stage.json` hold only
   what differs (nothing yet), so a value is never copied into every environment.
-- `ENV=qa` selects the environment file; test data is shared, with an optional `testdata/<area>/qa/`
-  file for values that differ.
-- Every URL and secret can be overridden by an environment variable (`BASE_URL`, `API_TOKEN`,
-  `DB_PASSWORD`, ...), so secrets come from CI credentials or a local `.env` file and never enter git.
+- `ENV=qa` selects the environment file; a misspelt `ENV` stops the run. Test data is shared.
+- URLs can be overridden by environment variables (`BASE_URL`, `API_BASE_URL`); secrets and the
+  database settings (`API_TOKEN`, `DB_*`) come *only* from environment variables, from CI credentials
+  or a local `.env` file, so they never enter git.
 - `.env.example` documents every variable; `playwright.config.ts` loads a local `.env` with Node's
   built-in `process.loadEnvFile()` (shell and CI variables win); `.gitignore` excludes `.env` and saved
   browser sessions.
@@ -148,8 +153,8 @@ browser context, so cookies and storage are isolated by default. What breaks par
 
 Settings here:
 
-- `workers: 2` on CI, `3` locally; `fullyParallel: false`, so tests inside one file run in order.
-- The practice tests share nothing: each starts with a fresh context and changes only the open page.
+- `workers: 2` on CI, `3` locally; `fullyParallel: true`, so tests inside one file run in parallel too.
+- The practice tests share nothing: each opens its own page in `beforeEach` and changes only that page.
   They pass with 3 workers, each test repeated 3 times, in Chromium and WebKit, with retries off.
 - For a site with a login: each worker signs in with its own server session and saves it to its own
   file (`auth/<area>_worker<N>.json`); scarce shared accounts are leased (question 9).
@@ -158,8 +163,9 @@ To scale beyond one machine: `--shard=1/4` across CI jobs, then merge the blob r
 
 **In this framework.** `playwright.config.ts`; `npm run stability_check`.
 
-**Follow-ups.** When do you use `fullyParallel: true`? (When every test creates its own data and is
-fully independent; it gives the best speed.) How do you pick the worker count? (CPU and memory of
+**Follow-ups.** When would you turn `fullyParallel` off? (When tests in one file must share state in
+order, e.g. a serial create-then-delete flow; prefer `test.describe.configure({ mode: 'serial' })` for
+just that file.) How do you pick the worker count? (CPU and memory of
 the agent, and what the test environment can handle without rate limiting.)
 
 ### 6. *Scenario:* tests pass alone but fail in parallel. How do you debug it?
@@ -257,8 +263,8 @@ to the pool.)
 - **Waiting on state, not time**: web-first assertions (`await expect(locator).toBeVisible()`) retry
   until the timeout. No `waitForTimeout`.
 - **Independent tests**: each one sets up its own state; no order dependencies across files.
-- **Soft vs hard checks**: soft checks for many independent fields on one screen (all failures in one
-  report); hard checks where continuing would be meaningless.
+- **Hard checks by default**; soft checks (`expect.soft`) only for several independent values checked
+  together, so one run reports every wrong value.
 - **Short journeys**: set up through the API, use the UI only for what is under test.
 
 **Real locator lessons** from building the practice tests, good examples in an interview:
@@ -270,8 +276,8 @@ to the pool.)
 | `th` filtered with `has: <locator rooted at #leaderboard>` found nothing | `has` searches *inside* the element, so the inner locator must be relative |
 | Browser dialogs block the page | Register the dialog handler *before* the click that opens it |
 
-**In this framework.** Named checks with `expect.soft(locator, '<name>')` in the page actions, the page objects
-in `pages/practice/` (ids and `data-testid`, then roles), no `waitForTimeout` anywhere.
+**In this framework.** Locators in the page objects in `pages/practice/` (ids and `data-testid`, then
+roles), web-first assertions in the specs, no `waitForTimeout` anywhere.
 
 **Follow-ups.** What if developers won't add test ids? (Use role and label locators, and agree the
 ids as part of the definition of done.)
@@ -336,18 +342,18 @@ tests for whether they belong at API level.)
 
 **Answer.**
 
-- `ApiClient` wraps Playwright's `APIRequestContext`: one method per HTTP verb, each call a report
-  step, failed responses attached to the report.
-- Endpoint classes (`api/<area>/`) hold paths and parameters, so tests read as business actions.
-- The `api` fixture sends a bearer token to the backend API. To call the site as the signed-in
-  browser user, wrap the page's context: `new ApiClient(page.request)`, which shares its cookies.
-- API-only specs import a fixture file that starts no browser.
+- The `api` fixture *is* Playwright's `APIRequestContext`, with `baseURL`, a bearer token and a 15 s
+  timeout already set. No wrapper: `api.get('posts/1')`, `api.post('posts', { data })`. Every request
+  and response is in the trace.
+- To call the site as the signed-in browser user, use `page.request`, which shares the page's cookies.
+- API-only specs import a fixture file that starts no browser, and run once in the `api-db` project.
+- When an API grows to many endpoints, group repeated paths in a small helper per resource; with
+  four tests, inline calls are clearer.
 
 Test at API level when the logic lives on the server (rules, calculations, validation, permissions):
 it is 10 to 100 times faster and more stable. Keep UI tests for what the user sees and does.
 
-**In this framework.** `api/ApiClient.ts`, `api/posts/PostsApi.ts` (endpoint class),
-`fixtures/api.fixture.ts`, `tests/api/PostsApiTest.spec.ts`.
+**In this framework.** `fixtures/api.fixture.ts`, `tests/api/PostsApiTest.spec.ts`.
 
 **Follow-ups.** Why not Axios or REST Assured? (Playwright's client shares cookies with the browser,
 appears in the same report and trace, and adds no dependency.)
@@ -365,10 +371,9 @@ appears in the same report and trace, and adds no dependency.)
    the body.
 5. **Performance budget**: response time under a threshold for key endpoints.
 
-**In this framework.** `tests/api/PostsApiTest.spec.ts` checks status, content type, body shape
-(`expect.objectContaining` with `expect.any(String)`), values, and a 404 for an unknown id.
-`ApiClient.getJson()` fails on non-2xx and attaches the response. Full JSON schema validation is the
-next step to add.
+**In this framework.** `tests/api/PostsApiTest.spec.ts` checks status, content type, body values
+(`toMatchObject`), a created id (`expect.any(Number)`), and a 404 for an unknown id. Each test checks
+the status before reading the body. Full JSON schema validation is the next step to add.
 
 **Follow-ups.** What is contract testing? (Consumer and provider agree a contract, e.g. with Pact, so
 breaking changes fail in the provider's pipeline before deployment.)
@@ -382,14 +387,12 @@ breaking changes fail in the provider's pipeline before deployment.)
 - **UI for the action, API for the check**: complete a flow in the UI, then call the endpoint to check
   what was saved, including fields the UI doesn't show.
 
-With `new ApiClient(page.request)`, API calls run as the same signed-in user, with no extra token
-handling.
+With `page.request`, API calls run as the same signed-in user, with no extra token handling.
 
 ```ts
 test('Item added by API shows in the list', async ({ page }) =>
 {
-  const api = new ApiClient(page.request);
-  const res = await api.post('/api/items', { data: { name: 'Auto item' } }); // illustrative endpoint
+  const res = await page.request.post('/api/items', { data: { name: 'Auto item' } }); // illustrative endpoint
   expect(res.status()).toBe(201);
   // ... open the list page through its page class and check the item is shown
 });
@@ -487,9 +490,9 @@ own build? (Deploy a preview environment and pass its URL as `BASE_URL`.)
 - **Reports**: Playwright HTML (with traces, video and screenshots of failures), JUnit for CI trends,
   and an optional summary email with the counts and a link to the run. History stays in CI (artifacts
   per run), so the framework keeps no report archive of its own.
-- **Readable steps**: every check has a business name (`expect.soft(locator, 'Sign-up result')`),
-  and each spec groups actions into named `test.step`s, so a failure can be understood without
-  reading code.
+- **Readable tests**: one behaviour per test, titled with an ID and the expected outcome
+  (`FORMS-TC01 Submitting an empty form shows a required error for every field`), and locators named
+  for what they are (`forms.signUpButton`), so the report and a failure read without opening the code.
 - **Triage**: sort each failure into *product defect*, *test defect*, *environment* or *data*, then
   route it: product defects to a ticket linked to the test (tag tests with the story or defect key),
   test defects to the automation backlog, environment issues to the platform team.

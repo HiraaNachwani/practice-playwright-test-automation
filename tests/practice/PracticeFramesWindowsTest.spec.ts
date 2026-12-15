@@ -1,59 +1,48 @@
-import { test } from '../../fixtures/base.fixture';
+import { test, expect } from '../../fixtures/base.fixture';
 import td from '../../testdata/practice/practiceFramesWindowsTestData.json';
 
 /*
- * =====================================================================================================
- * Practice site — Frames & Windows
- * Page: https://hiraanachwani.com/practice/frames-windows. No sign-in, nothing stored.
- * =====================================================================================================
- *
- * HOW TO RUN
- *   ENV=qa npx playwright test tests/practice/PracticeFramesWindowsTest.spec.ts --project=chromium
- *
- * COVERAGE
- *   S1  Type and send inside an iframe
- *   S1  Click inside a nested iframe (outer -> inner)
- *   S1  Link opens a new tab with the expected page
- *   S1  Popup window opens and closes; the main page reports both
+ * Practice site, frames and windows: https://hiraanachwani.com/practice/frames-windows. No sign-in, nothing stored.
+ * Run: npx playwright test tests/practice/PracticeFramesWindowsTest.spec.ts --project=chromium
  */
 
-const TAGS = { tag: ['@practice', '@regression'] };
-
-test.describe('Practice: Frames & Windows', () =>
+test.describe('Frames and windows page', { tag: ['@practice', '@regression'] }, () =>
 {
-  test('S1 Iframes, nested iframes, a new tab and a popup window are handled', TAGS, async ({ practiceFramesWindowsPage: frames }) =>
+  test.beforeEach(async ({ practiceFramesWindowsPage: frames }) =>
   {
     await frames.open(td.path);
+  });
 
-    await test.step('Iframe', async () =>
-    {
-      await frames.sendMessageInFrame(td.frameMessage);
-      await frames.verifyFrameResult(td.frameResult);
-    });
+  test('FRAMES-TC01 A message typed inside an iframe is sent', async ({ practiceFramesWindowsPage: frames }) =>
+  {
+    await frames.sendMessageInFrame(td.frameMessage);
 
-    await test.step('Nested iframes', async () =>
-    {
-      await frames.clickInnerFrameButton();
-      await frames.verifyInnerFrameResult(td.innerResult);
-    });
+    await expect(frames.frameResult).toHaveText(td.frameResult);
+  });
 
-    await test.step('New tab', async () =>
-    {
-      const newTab = await frames.openNewTab();
-      await frames.verifyWindowUrl(newTab, td.newTab.path, 'New tab');
-      await frames.verifyWindowHeading(newTab, td.newTab.heading, 'New tab');
-      await newTab.close();
-      await frames.bringToFront();
-    });
+  test('FRAMES-TC02 A button inside an iframe within an iframe can be clicked', async ({ practiceFramesWindowsPage: frames }) =>
+  {
+    await frames.innerButton.click();
 
-    await test.step('Popup window', async () =>
-    {
-      const popup = await frames.openPopup();
-      await frames.verifyWindowUrl(popup, td.popup.path, 'Popup');
-      await frames.verifyWindowHeading(popup, td.popup.heading, 'Popup');
-      await frames.verifyPopupResult(td.popup.openResult);
-      await popup.close();
-      await frames.verifyPopupResult(td.popup.closedResult);
-    });
+    await expect(frames.innerResult).toHaveText(td.innerResult);
+  });
+
+  test('FRAMES-TC03 A link opens the expected page in a new tab', async ({ practiceFramesWindowsPage: frames }) =>
+  {
+    const newTab = await frames.openNewTab();
+
+    await expect(newTab).toHaveURL(td.newTab.path);
+    await expect(frames.heading(newTab)).toHaveText(td.newTab.heading);
+  });
+
+  test('FRAMES-TC04 A popup window opens and closes, and the page reports both', async ({ practiceFramesWindowsPage: frames }) =>
+  {
+    const popup = await frames.openPopup();
+    await expect(popup).toHaveURL(td.popup.path);
+    await expect(frames.heading(popup)).toHaveText(td.popup.heading);
+    await expect(frames.popupResult).toHaveText(td.popup.openResult);
+
+    await popup.close();
+    await expect(frames.popupResult).toHaveText(td.popup.closedResult);
   });
 });

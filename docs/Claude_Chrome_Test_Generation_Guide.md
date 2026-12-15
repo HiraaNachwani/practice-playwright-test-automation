@@ -24,7 +24,7 @@ The five practice tests (`tests/practice/`) were made with this workflow.
 |---|---|---|---|
 | 1. Explore | Claude | Claude in Chrome (your real Chrome browser) | Map of pages, elements, messages and behaviour |
 | 2. Propose | Claude, then **you approve** | Chat | List of business scenarios to automate |
-| 3. Generate | Claude | Claude Code (files in this repo) | Page objects, page actions, test data, fixture, specs |
+| 3. Generate | Claude | Claude Code (files in this repo) | Page objects, test data, fixture, specs with the assertions |
 | 4. Verify | Claude | Playwright | Typecheck, then a parallel, repeated, cross-browser run |
 | 5. Heal | Claude | Playwright traces and error context | Fixed locators and waits; real defects reported, not hidden |
 | 6. Report | Claude, then **you review** | Chat, README | Results, open issues, commit message |
@@ -107,9 +107,11 @@ PHASE 2 - PROPOSE (wait for my approval)
 - For each: title, steps, expected results, test data, tags. Stop and wait for my approval.
 
 PHASE 3 - GENERATE (framework standards)
-- Pages: pages/<area>/<Page>Page.ts - one class per page, extending pages/BasePage.ts: locators as readonly fields, plus
-  actions and checks that call Playwright directly (locator.click(), locator.fill(),
-  expect.soft(locator, '<name>')...); add a fixture for each page in fixtures/base.fixture.ts.
+- Pages (Page Object Model): pages/<area>/<Page>Page.ts - one class per page, extending
+  pages/BasePage.ts, no constructor: locators as readonly fields, one line each
+  (readonly signUpButton = this.page.getByRole(...)), named by what they are; methods only for
+  actions that take several steps. No assertions in page classes. Add a fixture for each page in
+  fixtures/base.fixture.ts.
 - Test data: testdata/<area>/<name>TestData.json, shared by qa and stage; imported by the spec
   (import td from '../../testdata/<area>/<name>TestData.json'), which types it from the file.
   No hard-coded texts or data in specs.
@@ -119,9 +121,12 @@ PHASE 3 - GENERATE (framework standards)
   ONCE PER WORKER with a worker-scoped fixture that saves the browser session
   (context.storageState({ path })) to auth/<area>_worker<N>.json, and use that file as storageState,
   so tests start signed in and parallel workers never share a session.
-- Specs: tests/<area>/<Name>Test.spec.ts with the header used by existing specs (purpose, HOW TO RUN,
-  COVERAGE), test.step per business step, tags ['@<area>', '@regression'] and '@smoke' on the main
-  journey.
+- Specs: tests/<area>/<Name>Test.spec.ts with the short header used by existing specs (page URL, how
+  to run), the page opened in test.beforeEach, one test per behaviour titled
+  '<AREA>-TC<nn> <what should happen>' (IDs unique across the suite), tags ['@<area>', '@regression']
+  on the describe and '@smoke' on the main journey only. Specs contain no selectors: they act through
+  the page class and hold the assertions, with plain expect (expect.soft only for several independent
+  values checked together).
 - Waits: web-first assertions only. No waitForTimeout. Browser dialogs: register the handler before
   the click. New tabs/popups: wait for the 'page'/'popup' event before clicking.
 - Each test creates or uses its own data, so tests can run in any order and in parallel.

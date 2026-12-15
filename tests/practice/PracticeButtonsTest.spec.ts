@@ -1,74 +1,74 @@
-import { test } from '../../fixtures/base.fixture';
+import { test, expect } from '../../fixtures/base.fixture';
 import td from '../../testdata/practice/practiceButtonsTestData.json';
 
 /*
- * =====================================================================================================
- * Practice site — Buttons & Mouse Actions
- * Page: https://hiraanachwani.com/practice/buttons. No sign-in, nothing stored.
- * =====================================================================================================
- *
- * HOW TO RUN
- *   ENV=qa npx playwright test tests/practice/PracticeButtonsTest.spec.ts --project=chromium
- *
- * COVERAGE
- *   S1  Click counter counts each click and resets
- *   S1  Double-click
- *   S1  Right-click opens the custom context menu; choosing an item closes it
- *   S1  Hover menu items are hidden until hover; tooltip shows on hover
- *   S1  Keyboard key is reported
- *   S1  Continue is disabled until the checkbox is ticked; toggle button reports aria-pressed
+ * Practice site, buttons and mouse actions: https://hiraanachwani.com/practice/buttons. No sign-in, nothing stored.
+ * Run: npx playwright test tests/practice/PracticeButtonsTest.spec.ts --project=chromium
  */
 
-const TAGS = { tag: ['@practice', '@regression'] };
-
-test.describe('Practice: Buttons & Mouse Actions', () =>
+test.describe('Buttons page', { tag: ['@practice', '@regression'] }, () =>
 {
-  test('S1 Mouse and keyboard actions update the page as expected', TAGS, async ({ practiceButtonsPage: buttons }) =>
+  test.beforeEach(async ({ practiceButtonsPage: buttons }) =>
   {
     await buttons.open(td.path);
+  });
 
-    await test.step('Click counter', async () =>
-    {
-      await buttons.clickTimes(td.clicks);
-      await buttons.verifyClickResult(td.clickResult);
-      await buttons.resetClicks();
-      await buttons.verifyClickResult(td.resetResult);
-    });
+  test('BUTTONS-TC01 The click counter counts each click and resets to zero', async ({ practiceButtonsPage: buttons }) =>
+  {
+    await buttons.clickTimes(td.clicks);
+    await expect(buttons.clickResult).toHaveText(td.clickResult);
 
-    await test.step('Double-click', async () =>
-    {
-      await buttons.doubleClickButton();
-      await buttons.verifyDoubleClickResult(td.doubleClickResult);
-    });
+    await buttons.resetButton.click();
+    await expect(buttons.clickResult).toHaveText(td.resetResult);
+  });
 
-    await test.step('Right-click context menu', async () =>
-    {
-      await buttons.chooseFromContextMenu(td.contextItem);
-      await buttons.verifyContextResult(td.contextResult);
-    });
+  test('BUTTONS-TC02 Double-clicking the button is detected', async ({ practiceButtonsPage: buttons }) =>
+  {
+    await buttons.doubleClickButton.dblclick();
 
-    await test.step('Hover menu and tooltip', async () =>
-    {
-      await buttons.chooseFromHoverMenu(td.hoverItem);
-      await buttons.verifyHoverResult(td.hoverResult);
-      await buttons.verifySaveTooltip(td.saveTooltip);
-    });
+    await expect(buttons.doubleClickResult).toHaveText(td.doubleClickResult);
+  });
 
-    await test.step('Keyboard key', async () =>
-    {
-      await buttons.pressKey(td.key);
-      await buttons.verifyKeyResult(td.keyResult);
-    });
+  test('BUTTONS-TC03 Right-clicking opens a menu, and the chosen item is shown', async ({ practiceButtonsPage: buttons }) =>
+  {
+    await buttons.chooseFromContextMenu(td.contextItem);
 
-    await test.step('Button states', async () =>
-    {
-      await buttons.verifyStatesResult(td.statesBefore);
-      await buttons.verifyContinueDisabled();
-      await buttons.verifyNotificationsPressed(false);
-      await buttons.acceptAndContinue();
-      await buttons.toggleNotifications();
-      await buttons.verifyNotificationsPressed(true);
-      await buttons.verifyStatesResult(td.statesAfter);
-    });
+    await expect(buttons.contextResult).toHaveText(td.contextResult);
+  });
+
+  test('BUTTONS-TC04 Hovering opens a menu, and the chosen item is shown', async ({ practiceButtonsPage: buttons }) =>
+  {
+    await buttons.chooseFromHoverMenu(td.hoverItem);
+
+    await expect(buttons.hoverResult).toHaveText(td.hoverResult);
+  });
+
+  test('BUTTONS-TC05 Hovering the Save button shows its tooltip', async ({ practiceButtonsPage: buttons }) =>
+  {
+    await buttons.saveButton.hover();
+
+    await expect(buttons.tooltip).toHaveText(td.saveTooltip);
+  });
+
+  test('BUTTONS-TC06 Pressing a key shows which key was pressed', async ({ practiceButtonsPage: buttons }) =>
+  {
+    await buttons.keyInput.press(td.key);
+
+    await expect(buttons.keyResult).toHaveText(td.keyResult);
+  });
+
+  test('BUTTONS-TC07 Continue unlocks after ticking the checkbox, and notifications can be switched on', async ({ practiceButtonsPage: buttons }) =>
+  {
+    await expect(buttons.statesResult).toHaveText(td.statesBefore);
+    await expect(buttons.continueButton).toBeDisabled();
+    await expect(buttons.notificationsToggle).toHaveAttribute('aria-pressed', 'false');
+
+    await buttons.acceptCheckbox.check();
+    await expect(buttons.continueButton).toBeEnabled();
+    await buttons.continueButton.click();
+    await buttons.notificationsToggle.click();
+
+    await expect(buttons.notificationsToggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(buttons.statesResult).toHaveText(td.statesAfter);
   });
 });

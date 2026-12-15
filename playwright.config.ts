@@ -18,6 +18,7 @@ import { getConfig } from './utils/envConfig';
 if (fs.existsSync('.env')) process.loadEnvFile('.env');
 
 const config = getConfig();
+// The browser projects' window size; set per project because the device presets carry their own
 const viewport = { width: 1550, height: 780 };
 
 // API and DB specs start no browser: they run once, in their own project, not once per browser
@@ -31,8 +32,8 @@ export default defineConfig({
 
   workers: process.env.CI ? 2 : 3,
 
-  // Tests inside one file run in order; files run in parallel
-  fullyParallel: false,
+  // Every test opens its own page, so all tests can run in parallel
+  fullyParallel: true,
 
   // Prevent an accidentally committed test.only from passing CI
   forbidOnly: !!process.env.CI,
@@ -56,7 +57,6 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
     video: 'retain-on-failure',
-    viewport,
     ignoreHTTPSErrors: true,
   },
 

@@ -2,68 +2,58 @@ import { test, expect } from '../../fixtures/base.fixture';
 import td from '../../testdata/practice/practiceAlertsTestData.json';
 
 /*
- * =====================================================================================================
- * Practice site — Alerts & Dialogs
- * Page: https://hiraanachwani.com/practice/alerts. No sign-in, nothing stored.
- * Browser dialogs are answered by a handler registered before the click (PracticeAlertsPage).
- * =====================================================================================================
- *
- * HOW TO RUN
- *   ENV=qa npx playwright test tests/practice/PracticeAlertsTest.spec.ts --project=chromium
- *
- * COVERAGE
- *   S1  Alert: message read and accepted
- *   S1  Confirm: OK and Cancel each reported
- *   S1  Prompt: default value read, name entered; cancel reported
- *   S1  Delayed alert (2 s) handled without a fixed wait
- *   S1  In-page modal dialog accepted and closed
+ * Practice site, alerts and dialogs: https://hiraanachwani.com/practice/alerts. No sign-in, nothing stored.
+ * Browser dialogs are answered by a handler set up before the click (clickAndAnswerDialog in PracticeAlertsPage).
+ * Run: npx playwright test tests/practice/PracticeAlertsTest.spec.ts --project=chromium
  */
 
-const TAGS = { tag: ['@practice', '@regression'] };
-
-test.describe('Practice: Alerts & Dialogs', () =>
+test.describe('Alerts page', { tag: ['@practice', '@regression'] }, () =>
 {
-  test('S1 Browser dialogs and the modal dialog are handled', TAGS, async ({ practiceAlertsPage: alerts }) =>
+  test.beforeEach(async ({ practiceAlertsPage: alerts }) =>
   {
     await alerts.open(td.path);
+  });
 
-    await test.step('Alert', async () =>
-    {
-      const dialog = await alerts.showAlert();
-      await alerts.verifyDialog(dialog, 'alert', td.alert.message);
-      await alerts.verifyAlertResult(td.alert.result);
-    });
+  test('ALERTS-TC01 An alert shows its message and closes when accepted', async ({ practiceAlertsPage: alerts }) =>
+  {
+    const dialog = await alerts.clickAndAnswerDialog(alerts.alertButton, 'accept');
 
-    await test.step('Confirm: OK, then Cancel', async () =>
-    {
-      const ok = await alerts.answerConfirm('accept');
-      await alerts.verifyDialog(ok, 'confirm', td.confirm.message);
-      await alerts.verifyConfirmResult(td.confirm.okResult);
-      await alerts.answerConfirm('dismiss');
-      await alerts.verifyConfirmResult(td.confirm.cancelResult);
-    });
+    expect(dialog).toMatchObject({ type: 'alert', message: td.alert.message });
+    await expect(alerts.alertResult).toHaveText(td.alert.result);
+  });
 
-    await test.step('Prompt: enter a name, then cancel', async () =>
-    {
-      const prompt = await alerts.answerPrompt(td.prompt.name);
-      await alerts.verifyDialog(prompt, 'prompt', td.prompt.message);
-      expect.soft(prompt.defaultValue, 'Prompt default value').toEqual(td.prompt.defaultValue);
-      await alerts.verifyPromptResult(td.prompt.result);
-      await alerts.cancelPrompt();
-      await alerts.verifyPromptResult(td.prompt.cancelResult);
-    });
+  test('ALERTS-TC02 A confirm box reports whether OK or Cancel was clicked', async ({ practiceAlertsPage: alerts }) =>
+  {
+    const dialog = await alerts.clickAndAnswerDialog(alerts.confirmButton, 'accept');
+    expect(dialog).toMatchObject({ type: 'confirm', message: td.confirm.message });
+    await expect(alerts.confirmResult).toHaveText(td.confirm.okResult);
 
-    await test.step('Delayed alert', async () =>
-    {
-      const delayed = await alerts.showDelayedAlert();
-      await alerts.verifyDialog(delayed, 'alert', td.delayedAlert.message);
-      await alerts.verifyDelayedAlertResult(td.delayedAlert.result);
-    });
+    await alerts.clickAndAnswerDialog(alerts.confirmButton, 'dismiss');
+    await expect(alerts.confirmResult).toHaveText(td.confirm.cancelResult);
+  });
 
-    await test.step('Modal dialog', async () =>
-    {
-      await alerts.acceptTermsInModal();
-      await alerts.verifyTermsResult(td.termsResult);
-    });
+  test('ALERTS-TC03 A prompt greets the name entered, and reports when it is cancelled', async ({ practiceAlertsPage: alerts }) =>
+  {
+    const dialog = await alerts.clickAndAnswerDialog(alerts.promptButton, 'accept', td.prompt.name);
+    expect(dialog).toMatchObject({ type: 'prompt', message: td.prompt.message, defaultValue: td.prompt.defaultValue });
+    await expect(alerts.promptResult).toHaveText(td.prompt.result);
+
+    await alerts.clickAndAnswerDialog(alerts.promptButton, 'dismiss');
+    await expect(alerts.promptResult).toHaveText(td.prompt.cancelResult);
+  });
+
+  test('ALERTS-TC04 An alert that appears after 2 seconds is handled without a fixed wait', async ({ practiceAlertsPage: alerts }) =>
+  {
+    const dialog = await alerts.clickAndAnswerDialog(alerts.delayedAlertButton, 'accept');
+
+    expect(dialog).toMatchObject({ type: 'alert', message: td.delayedAlert.message });
+    await expect(alerts.delayedAlertResult).toHaveText(td.delayedAlert.result);
+  });
+
+  test('ALERTS-TC05 Accepting the terms in the pop-up dialog closes it', async ({ practiceAlertsPage: alerts }) =>
+  {
+    await alerts.acceptTerms();
+
+    await expect(alerts.termsResult).toHaveText(td.termsResult);
   });
 });

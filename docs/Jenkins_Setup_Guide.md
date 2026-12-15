@@ -161,7 +161,8 @@ playwright-qa-API_TOKEN
 
 The variable names are the ones in `.env.example` (`BASE_URL`, `API_BASE_URL`, `API_TOKEN`, `DB_*`,
 `SMTP_*`, `EMAIL_FROM`, `EMAIL_TO`). They are all optional: the pipeline uses the ones that exist, lists
-the missing ones in the console, and falls back to `config/default.json` (and `config/<env>.json`) for those.
+the missing ones in the console, and falls back to `config/default.json` (and `config/<env>.json`) for
+the URLs. The database settings come only from `DB_*`: without them, the database tests are skipped.
 
 ---
 
