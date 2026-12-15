@@ -16,7 +16,7 @@
   "license": "UNLICENSED",
   "description": "Playwright + TypeScript test automation framework (UI, API, SQL Server) with a practice suite for hiraanachwani.com/practice.",
   "devDependencies": {
-    "@playwright/test": "^1.59.1",
+    "@playwright/test": "^1.66.0",
     "@types/mssql": "^12.3.2",
     "@types/node": "^25.6.0",
     "@types/nodemailer": "^8.0.1",

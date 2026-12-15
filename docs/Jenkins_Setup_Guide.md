@@ -24,7 +24,7 @@ is configured). None of it needs accounts or credentials, because every dependen
 
 | Stage | What happens |
 |---|---|
-| Agent | Starts the official Playwright Docker image `mcr.microsoft.com/playwright:v1.59.1-noble`, which already has Chromium, Firefox, WebKit and their system libraries |
+| Agent | Starts the official Playwright Docker image `mcr.microsoft.com/playwright:v1.66.0-noble`, which already has Chromium, Firefox, WebKit and their system libraries |
 | Install | `npm ci` from the public npm registry |
 | Type check | `npm run typecheck`: a broken import or renamed field fails here, in seconds |
 | Test | `npx playwright test` with the build parameters (environment, browser, path, tag, workers, repeats, retries) |

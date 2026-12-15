@@ -42,8 +42,8 @@ pipeline {
   agent {
     docker {
       // Official Playwright image with browsers and system libraries. Its version must match
-      // @playwright/test in package-lock.json (1.59.1), or the browsers will not fit.
-      image 'mcr.microsoft.com/playwright:v1.59.1-noble'
+      // @playwright/test in package-lock.json (1.66.0), or the browsers will not fit.
+      image 'mcr.microsoft.com/playwright:v1.66.0-noble'
       args '--ipc=host'   // recommended by Playwright: Chromium needs more shared memory than Docker's default
     }
   }

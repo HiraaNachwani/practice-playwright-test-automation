@@ -383,7 +383,7 @@ Jenkins keeps it with each build.
 ### Jenkins
 
 The `Jenkinsfile` runs the same steps inside the official Playwright Docker image
-(`mcr.microsoft.com/playwright:v1.59.1-noble`, matching the locked Playwright version), so agents need
+(`mcr.microsoft.com/playwright:v1.66.0-noble`, matching the locked Playwright version), so agents need
 no browser installs and no credentials.
 
 | Item | Jenkins |
