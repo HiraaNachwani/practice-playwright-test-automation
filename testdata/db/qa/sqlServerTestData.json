@@ -1,0 +1,4 @@
+{
+  "systemDatabases": ["master", "model", "msdb", "tempdb"],
+  "minimumMajorVersion": 13
+}

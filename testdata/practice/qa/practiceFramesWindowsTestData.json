@@ -1,0 +1,9 @@
+{
+  "_comment": "Practice site, Frames & Windows.",
+  "path": "/practice/frames-windows",
+  "frameMessage": "Hello from Playwright",
+  "frameResult": "Sent: Hello from Playwright",
+  "innerResult": "Inner button clicked",
+  "newTab": { "path": "/practice/frames/new-tab", "heading": "You're in a new tab" },
+  "popup": { "path": "/practice/frames/popup", "heading": "This is a popup window", "openResult": "Popup open", "closedResult": "Popup closed" }
+}

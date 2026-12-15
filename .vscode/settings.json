@@ -1,0 +1,16 @@
+{
+    "chat.tools.terminal.autoApprove": {
+        "npx playwright": true
+    },
+    "editor.tabSize": 2,
+    "editor.insertSpaces": true,
+    "editor.detectIndentation": false,
+    "editor.formatOnSave": false,
+    "editor.trimAutoWhitespace": true,
+    "typescript.preferences.quoteStyle": "single",
+    "files.eol": "\n",
+    "files.trimTrailingWhitespace": true,
+    "files.insertFinalNewline": true,
+    "python.testing.pytestEnabled": false,
+    "python.testing.unittestEnabled": false
+}

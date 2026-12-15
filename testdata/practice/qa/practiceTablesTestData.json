@@ -1,0 +1,18 @@
+{
+  "_comment": "Practice site, Web Tables. Static data published on the page.",
+  "path": "/practice/tables",
+  "employeeCount": 6,
+  "totalSalary": 529000,
+  "qaDepartment": "QA",
+  "qaSalary": 235000,
+  "sortColumn": "Score",
+  "playersByScoreAscending": ["Lucas Silva", "Chloe Martin", "Zara Ali", "Arjun Nair", "Ben Okafor"],
+  "scoresDescending": ["95", "91", "88", "72", "64"],
+  "order": { "order": "ORD-1018", "customer": "Fatima Khan", "status": "Cancelled", "amount": "$114.21", "page": "Page 4 of 5" },
+  "missingOrder": "ORD-9999",
+  "lastPage": "Page 5 of 5",
+  "taskToComplete": "Write test plan",
+  "taskToDelete": "Fix login bug",
+  "summaryAfterDone": "2 of 4 tasks done",
+  "summaryAfterDelete": "2 of 3 tasks done"
+}

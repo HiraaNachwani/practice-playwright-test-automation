@@ -1,0 +1,21 @@
+{
+  "baseURL": "https://hiraanachwani.com",
+  "apiBaseURL": "https://jsonplaceholder.typicode.com/",
+  "apiToken": "",
+  "db": {
+    "server": "",
+    "port": 1433,
+    "database": "",
+    "user": "",
+    "password": "",
+    "encrypt": true,
+    "trustServerCertificate": false
+  },
+  "sharePoint": {
+    "tenantId": "YOUR_TENANT_ID",
+    "clientId": "YOUR_CLIENT_ID",
+    "clientSecret": "YOUR_CLIENT_SECRET",
+    "oneDriveUser": "YOUR_ONEDRIVE_USER_EMAIL",
+    "uploadFolder": "Playwright Reports"
+  }
+}

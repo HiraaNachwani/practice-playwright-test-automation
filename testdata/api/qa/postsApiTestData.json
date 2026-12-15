@@ -1,0 +1,7 @@
+{
+  "existingPost": { "id": 1, "userId": 1 },
+  "missingPostId": 999999,
+  "userId": 1,
+  "postsPerUser": 10,
+  "newPost": { "userId": 1, "title": "Automation framework example", "body": "Created by the Playwright API example test" }
+}

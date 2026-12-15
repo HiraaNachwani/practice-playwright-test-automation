@@ -1,0 +1,38 @@
+{
+  "name": "practice-playwright-test-automation",
+  "version": "1.0.0",
+  "scripts": {
+    "test": "npx playwright test",
+    "practice_test": "npx playwright test tests/practice --project=chromium",
+    "practice_test_all_browsers": "npx playwright test tests/practice --project=chromium --project=firefox --project=webkit",
+    "practice_smoke_test": "npx playwright test tests/practice --grep @smoke --project=chromium",
+    "api_test": "npx playwright test tests/api --project=chromium",
+    "db_test": "npx playwright test tests/db --project=chromium",
+    "stability_check": "npx playwright test tests/practice --project=chromium --project=firefox --project=webkit --workers=3 --repeat-each=3 --retries=0",
+    "typecheck": "tsc --noEmit -p .",
+    "allure:generate": "npx allure generate allure-results --clean -o allure-report",
+    "allure:open": "npx allure open allure-report",
+    "allure:report": "npx allure generate allure-results --clean -o allure-report && npx allure open allure-report"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "UNLICENSED",
+  "description": "Playwright + TypeScript test automation framework (UI, API, SQL Server) with a practice suite for hiraanachwani.com/practice.",
+  "devDependencies": {
+    "@playwright/test": "^1.59.1",
+    "@types/archiver": "^5.3.4",
+    "@types/mssql": "^12.3.2",
+    "@types/node": "^25.6.0",
+    "@types/nodemailer": "^8.0.1",
+    "allure-playwright": "^3.9.0",
+    "archiver": "^5.3.2",
+    "mssql": "^12.8.4",
+    "typescript": "~6.0.3"
+  },
+  "dependencies": {
+    "chart.js": "^4.5.1",
+    "chartjs-node-canvas": "^5.0.0",
+    "nodemailer": "^8.0.11"
+  },
+  "private": true
+}

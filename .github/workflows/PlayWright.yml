@@ -1,0 +1,143 @@
+name: Playwright Tests
+
+on:
+  push:
+    branches:
+      - main
+      - stage
+
+  pull_request:
+    branches:
+      - main
+      - stage
+
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Environment (config/<env>.json and testdata/<area>/<env>/)"
+        required: true
+        default: "stage"
+        type: choice
+        options:
+          - stage
+          - qa
+
+      browser:
+        description: "Browser, or all three"
+        required: true
+        default: "chromium"
+        type: choice
+        options:
+          - chromium
+          - firefox
+          - webkit
+          - all
+
+      test_path:
+        description: "Spec folder or file. Leave blank to run all tests."
+        required: false
+        default: ""
+        type: string
+
+      grep:
+        description: "Tag or title filter, e.g. @smoke. Leave blank for all tests."
+        required: false
+        default: ""
+        type: string
+
+      repeat_each:
+        description: "Runs of each test (stability check: 3, with retries 0 and browser all)"
+        required: false
+        default: "1"
+        type: string
+
+      retries:
+        description: "Retries of a failed test (0 shows flakiness instead of hiding it)"
+        required: false
+        default: "1"
+        type: string
+
+  # Every day at 9:00 PM IST (3:30 PM UTC), on the default branch
+  schedule:
+    - cron: "30 15 * * *"
+
+env:
+  ENV: ${{ inputs.environment || 'stage' }}
+  BROWSER: ${{ inputs.browser || 'chromium' }}
+  CI: "true"
+
+jobs:
+  test:
+    name: "${{ inputs.browser || 'chromium' }} - ${{ inputs.environment || 'stage' }}"
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Install Playwright browsers
+        shell: bash
+        run: |
+          if [ "$BROWSER" = "all" ]; then
+            npx playwright install --with-deps chromium firefox webkit
+          else
+            npx playwright install --with-deps "$BROWSER"
+          fi
+
+      - name: Run Playwright tests
+        shell: bash
+        env:
+          # Optional overrides: set as repository or environment variables / secrets when needed
+          BASE_URL: ${{ vars.BASE_URL }}
+          TEST_PATH: ${{ inputs.test_path }}
+          GREP: ${{ inputs.grep }}
+          REPEAT_EACH: ${{ inputs.repeat_each || '1' }}
+          RETRIES: ${{ inputs.retries || '1' }}
+        run: |
+          set -euo pipefail
+
+          if [ "$BROWSER" = "all" ]; then
+            ARGS=(--project=chromium --project=firefox --project=webkit)
+          else
+            ARGS=(--project="$BROWSER")
+          fi
+          if [ -n "$GREP" ]; then
+            ARGS+=(--grep="$GREP")
+          fi
+          ARGS+=(--repeat-each="$REPEAT_EACH" --retries="$RETRIES")
+
+          echo "Environment: $ENV | Browser: $BROWSER | Tests: ${TEST_PATH:-all} | Grep: ${GREP:-none}"
+          echo "Repeat each: $REPEAT_EACH | Retries: $RETRIES"
+          # TEST_PATH is unquoted on purpose: it may hold several paths, or none (all tests)
+          npx playwright test $TEST_PATH "${ARGS[@]}"
+
+      - name: Upload Playwright HTML report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-${{ env.BROWSER }}-${{ env.ENV }}-${{ github.run_number }}
+          path: playwright-report/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Upload Allure results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-results-${{ env.BROWSER }}-${{ env.ENV }}-${{ github.run_number }}
+          path: allure-results/
+          if-no-files-found: warn
+          retention-days: 30

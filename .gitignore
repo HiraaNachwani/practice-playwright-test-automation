@@ -1,0 +1,31 @@
+
+# Playwright
+node_modules/
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/playwright/.auth/
+
+# Allure - generated test reports and results
+allure-results/
+allure-report/
+
+# Auth state - saved browser sessions (may hold login cookies)
+auth/
+
+# Playwright tool cache and MCP/CLI artifacts
+.playwright/
+.playwright-cli/
+.playwright-mcp/
+
+# Generated report artifacts
+results.json
+junit-results/
+chart.png
+report-archive/
+
+# Local secrets
+.env
+.env.*
+!.env.example
