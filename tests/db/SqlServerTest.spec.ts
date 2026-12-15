@@ -1,5 +1,6 @@
 import { test, expect } from '../../fixtures/db.fixture';
-import { getConfig, getTestData } from '../../utils/envConfig';
+import { getConfig } from '../../utils/envConfig';
+import td from '../../testdata/db/sqlServerTestData.json';
 
 /*
  * =====================================================================================================
@@ -8,7 +9,7 @@ import { getConfig, getTestData } from '../../utils/envConfig';
  * =====================================================================================================
  *
  * HOW TO RUN
- *   DB_SERVER=... DB_NAME=... DB_USER=... DB_PASSWORD=... npx playwright test tests/db --project=chromium
+ *   DB_SERVER=... DB_NAME=... DB_USER=... DB_PASSWORD=... npx playwright test tests/db --project=api-db
  *
  * COVERAGE
  *   Connection: connected to the configured database, supported server version   (scalar, queryOne)
@@ -18,9 +19,6 @@ import { getConfig, getTestData } from '../../utils/envConfig';
  *   db.queryOne('SELECT Status FROM dbo.Orders WHERE OrderNumber = @orderNo', { orderNo })
  */
 
-type SqlServerTestData = { systemDatabases: string[]; minimumMajorVersion: number };
-
-const td = getTestData<SqlServerTestData>('db', 'sqlServerTestData');
 const TAGS = { tag: ['@db', '@regression'] };
 
 test.describe('SQL Server', () =>

@@ -1,3 +1,4 @@
+import fs from 'fs';
 import { defineConfig, devices } from '@playwright/test';
 import { getConfig } from './utils/envConfig';
 
@@ -7,25 +8,20 @@ import { getConfig } from './utils/envConfig';
  * Usage:
  *   npx playwright test                                   # all specs under tests/, every browser, ENV=stage
  *   ENV=qa npx playwright test --project=chromium         # one browser, qa test data
+ *   npx playwright test --project=api-db                  # API and DB specs only (no browser)
  *   npx playwright test tests/practice/PracticeFormsTest.spec.ts
  *
  * @see https://playwright.dev/docs/test-configuration
  */
 
-// Environment: selects config/<env>.json and testdata/<area>/<env>/ (lower case: file names are case-sensitive on Linux)
-const ENV = process.env.ENV ?? 'stage';
-
-// Post-run execution email: off unless SEND_EMAIL=true
-const SEND_EMAIL = process.env.SEND_EMAIL ?? 'false';
-
-// Propagate so getConfig() / getTestData() (utils/envConfig.ts) and the email reporter see them
-process.env.TEST_ENV = ENV;
-process.env.SEND_EMAIL = SEND_EMAIL;
+// Local settings and secrets from .env (copy .env.example). Variables already set in the shell or CI win.
+if (fs.existsSync('.env')) process.loadEnvFile('.env');
 
 const config = getConfig();
 const viewport = { width: 1550, height: 780 };
 
-const browserlessSpecs = /tests[\\/](api|db)[\\/]/;
+// API and DB specs start no browser: they run once, in their own project, not once per browser
+const apiDbSpecs = /tests[\\/](api|db)[\\/].*\.spec\.ts$/;
 
 export default defineConfig({
   testDir: './tests',
@@ -45,15 +41,11 @@ export default defineConfig({
   expect: { timeout: 10 * 1000 },
 
   reporter: [
-    ['html', { open: 'never' }],
-    ['./utils/archiveReporter.ts'],
     ['list', { printSteps: true }],
-    ['allure-playwright'],
-    ['json', { outputFile: 'results.json' }],
-    // JUnit XML for CI test trends (Jenkins junit step)
+    ['html', { open: 'never' }],
+    // JUnit XML for CI test results and trends (Jenkins junit step)
     ['junit', { outputFile: 'junit-results/results.xml' }],
-    // MUST stay last: reads results.json (written by the 'json' reporter above)
-    // to build the chart and email the execution summary.
+    // Summary email, only when SEND_EMAIL=true
     ['./utils/sendExecutionEmail.ts'],
   ],
 
@@ -68,10 +60,10 @@ export default defineConfig({
     ignoreHTTPSErrors: true,
   },
 
-  // API and DB specs start no browser, so they run once (in the chromium project), not per browser
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'], viewport } },
-    { name: 'firefox', use: { ...devices['Desktop Firefox'], viewport }, testIgnore: browserlessSpecs },
-    { name: 'webkit', use: { ...devices['Desktop Safari'], viewport }, testIgnore: browserlessSpecs },
+    { name: 'api-db', testMatch: apiDbSpecs },
+    { name: 'chromium', use: { ...devices['Desktop Chrome'], viewport }, testIgnore: apiDbSpecs },
+    { name: 'firefox', use: { ...devices['Desktop Firefox'], viewport }, testIgnore: apiDbSpecs },
+    { name: 'webkit', use: { ...devices['Desktop Safari'], viewport }, testIgnore: apiDbSpecs },
   ],
 });

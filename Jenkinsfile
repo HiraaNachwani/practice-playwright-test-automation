@@ -1,11 +1,11 @@
-// Jenkins pipeline for the Playwright + TypeScript suite. Setup steps: Jenkins_Setup_Guide.md
+// Jenkins pipeline for the Playwright + TypeScript suite. Setup steps: docs/Jenkins_Setup_Guide.md
 //
 // It runs the whole suite by default (practice UI, API example, DB example) and needs no credentials:
 // every dependency is public, and the DB example skips until a database is configured.
 //
 // Optional settings and secrets are "Secret text" credentials named playwright-<ENV>-<VARIABLE>,
 // e.g. playwright-qa-API_TOKEN. Any that do not exist are skipped, and the value falls back to
-// config/<env>.json, so add only what the selected tests need.
+// config/default.json and config/<env>.json, so add only what the selected tests need.
 
 /** Variables read from optional credentials (same names as .env.example) */
 def optionalVariables()
@@ -49,7 +49,7 @@ pipeline {
   }
 
   parameters {
-    choice(name: 'ENV', choices: ['stage', 'qa'], description: 'Environment: config/<env>.json and testdata/<area>/<env>/')
+    choice(name: 'ENV', choices: ['stage', 'qa'], description: 'Environment: config/<env>.json, which holds what differs from config/default.json')
     choice(name: 'BROWSER', choices: ['chromium', 'firefox', 'webkit', 'all'], description: 'Browser, or all three')
     string(name: 'TEST_PATH', defaultValue: '', description: 'Spec folder or file(s), e.g. tests/practice. Empty runs the whole suite (practice, API, DB)')
     string(name: 'GREP', defaultValue: '', description: 'Tag or title filter, e.g. @smoke. Empty runs all')
@@ -95,7 +95,7 @@ pipeline {
         script {
           def creds = optionalCredentials(params.ENV, optionalVariables())
           if (creds[1]) {
-            echo "Optional credentials not set for ${params.ENV} (config/${params.ENV}.json is used): ${creds[1].join(', ')}"
+            echo "Optional credentials not set for ${params.ENV} (config/default.json and config/${params.ENV}.json are used): ${creds[1].join(', ')}"
           }
 
           def status = 0
@@ -113,10 +113,11 @@ pipeline {
             ]) {
               status = sh(returnStatus: true, script: '''
                 set -eu
+                # api-db: API and DB specs, which start no browser, run once whatever the browser choice
                 if [ "$BROWSER_CHOICE" = "all" ]; then
-                  set -- --project=chromium --project=firefox --project=webkit
+                  set -- --project=api-db --project=chromium --project=firefox --project=webkit
                 else
-                  set -- --project="$BROWSER_CHOICE"
+                  set -- --project=api-db --project="$BROWSER_CHOICE"
                 fi
                 if [ -n "$GREP" ]; then
                   set -- "$@" --grep="$GREP"
@@ -146,9 +147,9 @@ pipeline {
   post {
     always {
       junit testResults: 'junit-results/results.xml', allowEmptyResults: true
-      archiveArtifacts artifacts: 'playwright-report/**, test-results/**, allure-results/**', allowEmptyArchive: true
+      archiveArtifacts artifacts: 'playwright-report/**, test-results/**', allowEmptyArchive: true
       script {
-        // Optional plugins: when one is missing the reports are still in the build artifacts
+        // Optional plugin: without it the report is still in the build artifacts
         try {
           publishHTML(target: [
             reportName: 'Playwright Report', reportDir: 'playwright-report', reportFiles: 'index.html',
@@ -156,11 +157,6 @@ pipeline {
           ])
         } catch (NoSuchMethodError ignored) {
           echo 'HTML Publisher plugin not installed: open playwright-report/index.html from the build artifacts.'
-        }
-        try {
-          allure(results: [[path: 'allure-results']])
-        } catch (NoSuchMethodError ignored) {
-          echo 'Allure plugin not installed: allure-results are in the build artifacts.'
         }
       }
     }

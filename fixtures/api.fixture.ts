@@ -3,7 +3,7 @@ import { ApiClient } from '../api/ApiClient';
 import { getConfig } from '../utils/envConfig';
 
 type ApiFixtures = {
-  // Client for the backend API: config apiBaseURL (API_BASE_URL) with a bearer apiToken (API_TOKEN)
+  // Client for the backend API: config apiBaseURL (API_BASE_URL) with the bearer token from API_TOKEN
   api: ApiClient;
 };
 
@@ -14,7 +14,7 @@ type ApiFixtures = {
 export const test = base.extend<ApiFixtures>({
   api: async ({ playwright }, use) => {
     const config = getConfig();
-    if (!config.apiBaseURL) throw new Error('apiBaseURL is not set: add it to config/<env>.json or set API_BASE_URL');
+    if (!config.apiBaseURL) throw new Error('apiBaseURL is not set: add it to config/default.json or set API_BASE_URL');
 
     const context = await playwright.request.newContext({
       baseURL: config.apiBaseURL,

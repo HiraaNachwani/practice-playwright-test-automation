@@ -1,5 +1,5 @@
 import { test } from '../../fixtures/base.fixture';
-import { getTestData } from '../../utils/envConfig';
+import td from '../../testdata/practice/practiceButtonsTestData.json';
 
 /*
  * =====================================================================================================
@@ -19,31 +19,12 @@ import { getTestData } from '../../utils/envConfig';
  *   S1  Continue is disabled until the checkbox is ticked; toggle button reports aria-pressed
  */
 
-type ButtonsTestData = {
-  path: string;
-  clicks: number;
-  clickResult: string;
-  resetResult: string;
-  doubleClickResult: string;
-  contextItem: string;
-  contextResult: string;
-  hoverItem: string;
-  hoverResult: string;
-  saveTooltip: string;
-  key: string;
-  keyResult: string;
-  statesBefore: string;
-  statesAfter: string;
-};
-
-const td = getTestData<ButtonsTestData>('practice', 'practiceButtonsTestData');
 const TAGS = { tag: ['@practice', '@regression'] };
 
 test.describe('Practice: Buttons & Mouse Actions', () =>
 {
-  test('S1 Mouse and keyboard actions update the page as expected', TAGS, async ({ pom }) =>
+  test('S1 Mouse and keyboard actions update the page as expected', TAGS, async ({ practiceButtonsPage: buttons }) =>
   {
-    const buttons = pom.practiceButtonsPage;
     await buttons.open(td.path);
 
     await test.step('Click counter', async () =>

@@ -1,7 +1,7 @@
 import sql from 'mssql';
 import { test } from '@playwright/test';
 
-/** SQL Server connection settings: config/<env>.json "db", overridden by DB_* environment variables. */
+/** SQL Server connection settings: config/default.json "db", overridden by DB_* environment variables. The password comes only from DB_PASSWORD. */
 export type DbConfig = {
   server: string;
   port?: number;

@@ -7,10 +7,6 @@ node_modules/
 /playwright/.cache/
 /playwright/.auth/
 
-# Allure - generated test reports and results
-allure-results/
-allure-report/
-
 # Auth state - saved browser sessions (may hold login cookies)
 auth/
 
@@ -20,12 +16,17 @@ auth/
 .playwright-mcp/
 
 # Generated report artifacts
-results.json
 junit-results/
-chart.png
-report-archive/
 
 # Local secrets
 .env
 .env.*
 !.env.example
+
+# Output of reporters that were removed (Allure, JSON, report archive, email chart).
+# Kept so old local copies are never committed; delete those folders whenever you like.
+allure-results/
+allure-report/
+results.json
+chart.png
+report-archive/

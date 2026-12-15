@@ -8,28 +8,30 @@ that skips until `DB_*` is set. Copy these patterns for new tests. Read `README.
 ## Structure
 
 ```
-config/<env>.json                 baseURL, apiBaseURL, db, sharePoint (no secrets); env vars override
-testdata/<area>/<env>/<file>.json test data, loaded with getTestData<Type>('<area>', '<file>')
-fixtures/base.fixture.ts          test with pom + config + api + db; also exports expect
+config/default.json               baseURL, apiBaseURL, db (no secrets); env vars override
+config/<env>.json                 only what differs for one environment
+testdata/<area>/<file>.json       test data, imported by the spec (typed from the file)
+fixtures/base.fixture.ts          test with one fixture per page + config + api + db; also exports expect
 fixtures/api.fixture.ts           api only (no browser)
 fixtures/db.fixture.ts            db only (no browser; skips when the database is not configured)
-page_objects/<area>/              locators only
-page_actions/<area>/<Name>Page/   actions and checks; classes extend utils/assertions.utils.ts
-page_action_manager/              PageActionManager: every page, exposed to tests as pom
+pages/BasePage.ts                 shared by every page: page, open(path)
+pages/<area>/<Name>Page.ts        one class per page, extends BasePage: locators, actions and checks
 tests/<area>/<Name>Test.spec.ts   specs
 ```
 
 ## Rules for new tests
 
-1. **Locators** go in `page_objects/<area>/<Name>PageObjects.ts`. Prefer ids and `data-testid`, then
-   `getByRole` / `getByLabel`. No CSS paths or list positions. A locator inside a `has:` filter must
+1. **Locators** are `readonly` fields of the page class in `pages/<area>/<Name>Page.ts` (which extends
+   `BasePage` and calls `super(page)`), assigned in its constructor. Prefer ids and `data-testid`,
+   then `getByRole` / `getByLabel`. No CSS paths or list positions. A locator inside a `has:` filter must
    be relative to the element it filters.
-2. **Actions and checks** go in `page_actions/<area>/<Name>Page/<Name>Page.ts`, extending
-   `AssertionUtils` and using its steps (`click`, `setText`, `hover`, `rightClick`, `check`,
-   `softText`, `softTexts`, `hardVisible`, ...) so every action is a named report step.
-3. **Register** the page in `PageActionManager` and use it as `pom.<name>Page`.
-4. **Test data** in `testdata/<area>/qa/` and `testdata/<area>/stage/`, typed in the spec. No
-   credentials in files: read them from environment variables through `utils/envConfig.ts`.
+2. **Actions and checks** are methods of the same page class, calling Playwright directly
+   (`locator.click()`, `locator.fill()`) and naming every check:
+   `await expect.soft(locator, 'Sign-up result').toHaveText(expected)`. Use `expect.soft` for
+   checks that may continue and plain `expect` when the next step depends on it.
+3. **Add a fixture** for the page in `fixtures/base.fixture.ts` and use it in specs as `async ({ <name>Page }) =>`.
+4. **Test data** in `testdata/<area>/<file>.json`, imported by the spec
+   (`import td from '../../testdata/<area>/<file>.json'`); no hand-written type for it. No credentials in files: read them from environment variables through `utils/envConfig.ts`.
 5. **Specs** import `test` from `fixtures/base.fixture.ts` (or the api/db fixture for non-UI specs),
    open pages with paths relative to `baseURL`, use one `test.step` per business step, and are tagged
    `['@<area>', '@regression']`, plus `'@smoke'` on the main journey. Start each spec with the header

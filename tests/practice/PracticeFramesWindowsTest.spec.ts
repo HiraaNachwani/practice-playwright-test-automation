@@ -1,5 +1,5 @@
 import { test } from '../../fixtures/base.fixture';
-import { getTestData } from '../../utils/envConfig';
+import td from '../../testdata/practice/practiceFramesWindowsTestData.json';
 
 /*
  * =====================================================================================================
@@ -17,23 +17,12 @@ import { getTestData } from '../../utils/envConfig';
  *   S1  Popup window opens and closes; the main page reports both
  */
 
-type FramesWindowsTestData = {
-  path: string;
-  frameMessage: string;
-  frameResult: string;
-  innerResult: string;
-  newTab: { path: string; heading: string };
-  popup: { path: string; heading: string; openResult: string; closedResult: string };
-};
-
-const td = getTestData<FramesWindowsTestData>('practice', 'practiceFramesWindowsTestData');
 const TAGS = { tag: ['@practice', '@regression'] };
 
 test.describe('Practice: Frames & Windows', () =>
 {
-  test('S1 Iframes, nested iframes, a new tab and a popup window are handled', TAGS, async ({ pom }) =>
+  test('S1 Iframes, nested iframes, a new tab and a popup window are handled', TAGS, async ({ practiceFramesWindowsPage: frames }) =>
   {
-    const frames = pom.practiceFramesWindowsPage;
     await frames.open(td.path);
 
     await test.step('Iframe', async () =>

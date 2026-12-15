@@ -1,0 +1,13 @@
+{
+  "_comment": "Settings shared by every environment. No secrets here: API_TOKEN, DB_PASSWORD and SMTP_PASSWORD come only from environment variables (.env locally, credentials in CI).",
+  "baseURL": "https://hiraanachwani.com",
+  "apiBaseURL": "https://jsonplaceholder.typicode.com/",
+  "db": {
+    "server": "",
+    "port": 1433,
+    "database": "",
+    "user": "",
+    "encrypt": true,
+    "trustServerCertificate": false
+  }
+}

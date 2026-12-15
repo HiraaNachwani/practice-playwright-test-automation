@@ -107,13 +107,13 @@ PHASE 2 - PROPOSE (wait for my approval)
 - For each: title, steps, expected results, test data, tags. Stop and wait for my approval.
 
 PHASE 3 - GENERATE (framework standards)
-- Page objects: page_objects/<area>/<Page>PageObjects.ts - locators only.
-- Page actions: page_actions/<area>/<Page>Page/<Page>Page.ts - extend utils/assertions.utils.ts and
-  use its step helpers (click, setText, softText, hardVisible, ...); register each page in
-  page_action_manager/PageActionManager.ts.
-- Test data: testdata/<area>/<env>/<name>TestData.json for qa and stage; typed with getTestData<T>().
+- Pages: pages/<area>/<Page>Page.ts - one class per page, extending pages/BasePage.ts: locators as readonly fields, plus
+  actions and checks that call Playwright directly (locator.click(), locator.fill(),
+  expect.soft(locator, '<name>')...); add a fixture for each page in fixtures/base.fixture.ts.
+- Test data: testdata/<area>/<name>TestData.json, shared by qa and stage; imported by the spec
+  (import td from '../../testdata/<area>/<name>TestData.json'), which types it from the file.
   No hard-coded texts or data in specs.
-- Credentials: add the URL and env var names to utils/envConfig.ts, config/<env>.json (empty values)
+- Credentials: add the URL and env var names to utils/envConfig.ts, config/default.json (empty values)
   and .env.example. Never write real credentials in any file.
 - Fixture: fixtures/<area>.fixture.ts extending fixtures/base.fixture.ts: override baseURL; sign in
   ONCE PER WORKER with a worker-scoped fixture that saves the browser session
@@ -155,8 +155,8 @@ For a quick start on a simple site:
 ```text
 Using Claude in Chrome, sign in at <login URL> with the test account in env vars <USER_VAR> and
 <PASSWORD_VAR>, explore the main flows, propose 5 end-to-end scenarios and wait for my approval.
-Then generate them under area "<area>" following this framework's standards (page objects, page
-actions extending AssertionUtils, PageActionManager, JSON test data for qa and stage, an area fixture
+Then generate them under area "<area>" following this framework's standards (one page class per
+page with a page fixture, JSON test data, an area fixture
 extending fixtures/base.fixture.ts with a per-worker login, tagged specs). Verify with typecheck and
 npx playwright test tests/<area> --project=chromium --project=firefox --project=webkit
 --workers=3 --repeat-each=3 --retries=0, fix failures without weakening assertions, and report the
@@ -171,7 +171,7 @@ results with a 5-point commit message.
 |---|---|
 | Explore | Claude opens a tab in its own group, signs in, reads each page's elements and texts, and tries actions to learn the results. It avoids native dialogs (they freeze the extension) and irreversible actions |
 | Propose | A numbered list of scenarios with steps and expected results. **Nothing is written until you approve** |
-| Generate | New files only in the standard folders, plus registrations in `PageActionManager`, `envConfig.ts`, `config/*.json`, `.env.example`, `package.json` |
+| Generate | New files only in the standard folders, plus page fixtures in `fixtures/base.fixture.ts`, `envConfig.ts`, `config/default.json`, `.env.example`, `package.json` |
 | Verify | Typecheck, a single run, then the stability run. Results are reported per browser |
 | Heal | Locator and wait fixes, with the reason for each. Assertions are not loosened |
 | Report | Summary, README update and a commit message. Claude commits or pushes only when you ask |
@@ -202,6 +202,6 @@ Problems met while generating the practice tests, and how the generated code han
 | Icons in accessible names | A sort button's name was `Score ↕`, not `Score`; an exact match found nothing | Match the start of the name: `{ name: /^Score\b/ }` |
 | A `has:` filter with a full locator | `th` filtered by `has: '#leaderboard' >> button` found nothing: `has` searches *inside* the element | Locate by role directly: `getByRole('columnheader', { name })` |
 | Native dialogs in Chrome | An `alert()` blocks the page and the extension | Explore dialog texts without opening them; let Playwright answer them in the test |
-| Soft click helper | `AssertionUtils.click` records a failed click and continues, so a wrong locator waits for the whole test timeout | Fix the locator; check the first error in the report, not the last |
+| Soft click helper (removed) | A helper that recorded a failed click and continued made a wrong locator wait for the whole test timeout, and hid the cause behind later failures | Actions are never soft: call `locator.click()` so the test stops at the real cause |
 | Cached browser builds | A newer Playwright looked for browser builds that were not downloaded | Keep `@playwright/test` at the locked version, or run `npx playwright install` |
 | A browser that won't start | Firefox hung at launch inside a restricted (sandboxed) shell, before any test ran | Run that browser in a normal terminal; it is an environment issue, not a test issue |

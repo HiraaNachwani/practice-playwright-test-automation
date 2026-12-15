@@ -1,5 +1,5 @@
 import { test } from '../../fixtures/base.fixture';
-import { getTestData } from '../../utils/envConfig';
+import td from '../../testdata/practice/practiceFormsTestData.json';
 
 /*
  * =====================================================================================================
@@ -16,23 +16,12 @@ import { getTestData } from '../../utils/envConfig';
  *   S1  Valid data and terms accepted -> no errors, welcome message
  */
 
-type FormsTestData = {
-  path: string;
-  emptyErrors: string[];
-  invalid: { username: string; email: string };
-  invalidErrors: string[];
-  valid: { username: string; email: string };
-  welcome: string;
-};
-
-const td = getTestData<FormsTestData>('practice', 'practiceFormsTestData');
 const TAGS = { tag: ['@practice', '@regression', '@smoke'] };
 
 test.describe('Practice: Inputs & Forms', () =>
 {
-  test('S1 Sign-up form validates each field and welcomes a valid user', TAGS, async ({ pom }) =>
+  test('S1 Sign-up form validates each field and welcomes a valid user', TAGS, async ({ practiceFormsPage: forms }) =>
   {
-    const forms = pom.practiceFormsPage;
     await forms.open(td.path);
 
     await test.step('Empty form shows a required error for every field', async () =>

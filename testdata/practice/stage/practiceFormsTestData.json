@@ -1,9 +1,0 @@
-{
-  "_comment": "Practice site, Inputs & Forms > Form validation. Messages as the page shows them.",
-  "path": "/practice/forms",
-  "emptyErrors": ["Username is required.", "Email is required.", "You must accept the terms."],
-  "invalid": { "username": "ab", "email": "not-an-email" },
-  "invalidErrors": ["Username must be at least 3 characters.", "Enter a valid email address.", "You must accept the terms."],
-  "valid": { "username": "qa_automation", "email": "qa.automation@example.com" },
-  "welcome": "Welcome, qa_automation!"
-}

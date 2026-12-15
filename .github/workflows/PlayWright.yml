@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       environment:
-        description: "Environment (config/<env>.json and testdata/<area>/<env>/)"
+        description: "Environment (config/<env>.json, which holds what differs from config/default.json)"
         required: true
         default: "stage"
         type: choice
@@ -109,10 +109,11 @@ jobs:
         run: |
           set -euo pipefail
 
+          # api-db: API and DB specs, which start no browser, run once whatever the browser choice
           if [ "$BROWSER" = "all" ]; then
-            ARGS=(--project=chromium --project=firefox --project=webkit)
+            ARGS=(--project=api-db --project=chromium --project=firefox --project=webkit)
           else
-            ARGS=(--project="$BROWSER")
+            ARGS=(--project=api-db --project="$BROWSER")
           fi
           if [ -n "$GREP" ]; then
             ARGS+=(--grep="$GREP")
@@ -130,14 +131,5 @@ jobs:
         with:
           name: playwright-report-${{ env.BROWSER }}-${{ env.ENV }}-${{ github.run_number }}
           path: playwright-report/
-          if-no-files-found: warn
-          retention-days: 30
-
-      - name: Upload Allure results
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: allure-results-${{ env.BROWSER }}-${{ env.ENV }}-${{ github.run_number }}
-          path: allure-results/
           if-no-files-found: warn
           retention-days: 30

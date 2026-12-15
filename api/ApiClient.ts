@@ -8,7 +8,7 @@ export type ApiRequestOptions = Omit<NonNullable<Parameters<APIRequestContext['f
  * Paths are resolved against the context's baseURL. A leading "/" replaces any path in the baseURL,
  * so use "orders/1" (no slash) when the baseURL ends in a path such as https://host/api/v1/.
  *
- * Fixture `api` (fixtures/api.fixture.ts): apiBaseURL with "Authorization: Bearer <apiToken>".
+ * Fixture `api` (fixtures/api.fixture.ts): apiBaseURL with "Authorization: Bearer <API_TOKEN>".
  * To call the site with the browser's own session (cookies), wrap the page's context: new ApiClient(page.request).
  */
 export class ApiClient

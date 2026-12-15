@@ -1,6 +1,6 @@
 import { test, expect } from '../../fixtures/api.fixture';
 import { PostsApi, NewPost } from '../../api/posts/PostsApi';
-import { getTestData } from '../../utils/envConfig';
+import td from '../../testdata/api/postsApiTestData.json';
 
 /*
  * =====================================================================================================
@@ -8,7 +8,7 @@ import { getTestData } from '../../utils/envConfig';
  * =====================================================================================================
  *
  * HOW TO RUN
- *   ENV=qa npx playwright test tests/api --project=chromium
+ *   ENV=qa npx playwright test tests/api --project=api-db
  *
  * COVERAGE
  *   Read one record: status, content type, body shape and values
@@ -17,15 +17,6 @@ import { getTestData } from '../../utils/envConfig';
  *   Negative: an unknown id returns 404, not a server error
  */
 
-type PostsTestData = {
-  existingPost: { id: number; userId: number };
-  missingPostId: number;
-  userId: number;
-  postsPerUser: number;
-  newPost: NewPost;
-};
-
-const td = getTestData<PostsTestData>('api', 'postsApiTestData');
 const TAGS = { tag: ['@api', '@regression'] };
 
 test.describe('Posts API', () =>

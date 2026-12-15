@@ -28,7 +28,7 @@ is configured). None of it needs accounts or credentials, because every dependen
 | Install | `npm ci` from the public npm registry |
 | Type check | `npm run typecheck`: a broken import or renamed field fails here, in seconds |
 | Test | `npx playwright test` with the build parameters (environment, browser, path, tag, workers, repeats, retries) |
-| Post | Publishes JUnit test results, the Playwright HTML report and Allure; archives reports, traces, screenshots and videos |
+| Post | Publishes JUnit test results and the Playwright HTML report; archives reports, traces, screenshots and videos |
 
 A test failure marks the build **unstable** (yellow) and the reports are still published. A build
 that could not run the tests at all (install, typecheck or configuration error) is **failed** (red).
@@ -42,8 +42,7 @@ that could not run the tests at all (install, typecheck or configuration error) 
 | Jenkins (current LTS) | |
 | A Linux agent with **Docker** | The Jenkins user on the agent must be able to run `docker`. The image works on amd64 and arm64 |
 | Plugins (required) | Pipeline, Git, GitHub Branch Source, Docker Pipeline, Credentials Binding, JUnit |
-| Plugins (optional) | HTML Publisher (Playwright report link on the build page), Allure Jenkins Plugin (Allure report) |
-| Allure tool (only with the Allure plugin) | Manage Jenkins → Tools → Allure Commandline → add an installation |
+| Plugins (optional) | HTML Publisher (Playwright report link on the build page) |
 
 Missing optional plugins don't break the build: the pipeline prints a note and the reports remain in
 the build artifacts.
@@ -94,7 +93,7 @@ Expected result: 5 tests passed, with Test Results, Playwright Report and artifa
 
 | Parameter | Default | Meaning |
 |---|---|---|
-| `ENV` | `stage` | Environment: `config/<env>.json` and `testdata/<area>/<env>/` |
+| `ENV` | `stage` | Environment: `config/<env>.json`, which holds what differs from `config/default.json` |
 | `BROWSER` | `chromium` | `chromium`, `firefox`, `webkit`, or `all` for cross-browser |
 | `TEST_PATH` | empty | Spec folder or files, e.g. `tests/practice`; empty runs the whole suite |
 | `GREP` | empty | Tag or title filter, e.g. `@smoke` |
@@ -136,8 +135,7 @@ push unless you disable one: in GitHub, Actions → the workflow → **Disable w
 |---|---|---|
 | Test Results | **Test Result** link and the trend chart on the job page | From `junit-results/results.xml` |
 | Playwright report | **Playwright Report** link (HTML Publisher) | See the note below |
-| Allure | **Allure Report** link (Allure plugin) | History across builds |
-| Artifacts | **Build Artifacts** | `playwright-report/`, `test-results/` (screenshots, videos, traces of failures), `allure-results/` |
+| Artifacts | **Build Artifacts** | `playwright-report/`, `test-results/` (screenshots, videos, traces of failures) |
 
 **Playwright report shows a blank page?** Jenkins' default security policy blocks the JavaScript
 the report needs. Either download `playwright-report/` from the artifacts and open it with
@@ -163,7 +161,7 @@ playwright-qa-API_TOKEN
 
 The variable names are the ones in `.env.example` (`BASE_URL`, `API_BASE_URL`, `API_TOKEN`, `DB_*`,
 `SMTP_*`, `EMAIL_FROM`, `EMAIL_TO`). They are all optional: the pipeline uses the ones that exist, lists
-the missing ones in the console, and falls back to `config/<env>.json` for those.
+the missing ones in the console, and falls back to `config/default.json` (and `config/<env>.json`) for those.
 
 ---
 

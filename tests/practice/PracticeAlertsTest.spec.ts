@@ -1,5 +1,5 @@
-import { test } from '../../fixtures/base.fixture';
-import { getTestData } from '../../utils/envConfig';
+import { test, expect } from '../../fixtures/base.fixture';
+import td from '../../testdata/practice/practiceAlertsTestData.json';
 
 /*
  * =====================================================================================================
@@ -19,23 +19,12 @@ import { getTestData } from '../../utils/envConfig';
  *   S1  In-page modal dialog accepted and closed
  */
 
-type AlertsTestData = {
-  path: string;
-  alert: { message: string; result: string };
-  confirm: { message: string; okResult: string; cancelResult: string };
-  prompt: { message: string; defaultValue: string; name: string; result: string; cancelResult: string };
-  delayedAlert: { message: string; result: string };
-  termsResult: string;
-};
-
-const td = getTestData<AlertsTestData>('practice', 'practiceAlertsTestData');
 const TAGS = { tag: ['@practice', '@regression'] };
 
 test.describe('Practice: Alerts & Dialogs', () =>
 {
-  test('S1 Browser dialogs and the modal dialog are handled', TAGS, async ({ pom }) =>
+  test('S1 Browser dialogs and the modal dialog are handled', TAGS, async ({ practiceAlertsPage: alerts }) =>
   {
-    const alerts = pom.practiceAlertsPage;
     await alerts.open(td.path);
 
     await test.step('Alert', async () =>
@@ -58,7 +47,7 @@ test.describe('Practice: Alerts & Dialogs', () =>
     {
       const prompt = await alerts.answerPrompt(td.prompt.name);
       await alerts.verifyDialog(prompt, 'prompt', td.prompt.message);
-      await alerts.softEquals(prompt.defaultValue, td.prompt.defaultValue, 'Prompt default value');
+      expect.soft(prompt.defaultValue, 'Prompt default value').toEqual(td.prompt.defaultValue);
       await alerts.verifyPromptResult(td.prompt.result);
       await alerts.cancelPrompt();
       await alerts.verifyPromptResult(td.prompt.cancelResult);

@@ -1,9 +1,0 @@
-{
-  "_comment": "Practice site, Alerts & Dialogs. Dialog messages and result texts as the page shows them.",
-  "path": "/practice/alerts",
-  "alert": { "message": "Hello from the practice page!", "result": "Alert closed" },
-  "confirm": { "message": "Delete this item?", "okResult": "You clicked OK", "cancelResult": "You clicked Cancel" },
-  "prompt": { "message": "What is your name?", "defaultValue": "Guest", "name": "Hiraa", "result": "Hello, Hiraa!", "cancelResult": "You cancelled the prompt" },
-  "delayedAlert": { "message": "This alert took 2 seconds to appear.", "result": "Delayed alert closed" },
-  "termsResult": "Terms accepted"
-}
